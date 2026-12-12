@@ -1,0 +1,71 @@
+name: Android release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag with a locally signed draft APK
+        type: string
+        required: true
+
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Validate version tag
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile and run repository tests
+        run: |
+          grep -F "versionName '${TAG#v}'" app/build.gradle
+          bash gradlew --no-daemon testDebugUnitTest assembleDebug
+      - name: Verify desktop transfer format
+        run: |
+          python3 -m pip install cryptography
+          python3 desktop/test_transfer.py
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify the locally signed build and publish the draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="PocketIndex-${TAG#v}.apk"
+          gh api "repos/$GH_REPO/releases" > releases.json
+          draft=$(jq -er --arg tag "$TAG" '.[] | select(.draft and .tag_name==$tag) | .id' releases.json)
+          sha=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')
+          jq -e --arg sha "$sha" --argjson id "$draft" '.[] | select(.id==$id and .target_commitish==$sha)' releases.json >/dev/null
+          asset=$(jq -er --argjson id "$draft" --arg file "$file" '.[] | select(.id==$id) | .assets[] | select(.name==$file) | .id' releases.json)
+          gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$asset" > "$file"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$file" > signer.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 89ea0a313458f6cee0f659d63289b23a91af99b2c4ad2afc7420d9fe6e990a4d' signer.txt
+          "$tools/aapt" dump badging "$file" > metadata.txt
+          grep "^package: name='dev.pocketindex' " metadata.txt | grep -F "versionName='${TAG#v}'"
+          sha256sum "$file" > "$file.sha256"
+          gh release upload "$TAG" "$file.sha256" --clobber
+          gh api -X PATCH "repos/$GH_REPO/releases/$draft" -F draft=false --jq '.html_url'
