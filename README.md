@@ -1,4 +1,4 @@
-# PocketIndex 0.2.1
+# PocketIndex 0.3.0
 
 Android 11+ development build. The library starts empty and opens directly to search. This version has **no app lock**. Anyone using the unlocked phone can read or export its records. Use sample records during development.
 
@@ -12,6 +12,12 @@ The GitHub field accepts a raw fine-grained or classic personal access token, or
 4. Use **GitHub → Refresh both repositories** to pull updated paths. Refresh is manual. A failed refresh keeps the old index. Only pushed content is visible. When a document changes, its new version appears separately from a saved local copy. Disconnect clears the remote index and token, preserving local copies. Revoke the token on GitHub separately.
 
 The index covers supported PDF, image, Office, text and CSV files up to 24 MiB. Hidden paths, credential and password paths, YAML, Git LFS content, symlinks and videos are excluded from retrieval. Filename filtering cannot detect every sensitive file. No repository writes are supported. GitHub authenticates via HTTPS and the app verifies the Git blob ID before importing.
+
+## Settings
+
+Open **Settings** on the library screen to toggle **Skip books**, enter folders to skip and enter extensions to skip. Folder names and paths ignore case and match complete path segments. Extensions can use `pdf`, `.pdf` or `*.pdf`. Save to apply the settings immediately to GitHub results and future downloads, local imports and encrypted PC bundles. The encrypted import settings persist on this device. Choose **Follow device**, **Light** or **Dark** under Appearance. The theme is saved separately and updates the library, forms and dialogs. Existing local documents stay searchable and are not removed. Clear the fields and turn off Skip books to restore the previous import behavior.
+
+Skip books recognizes Books, eBooks and E-Books folders and common ebook extensions. It cannot classify arbitrary PDFs by content. Android's local file picker exposes a filename rather than its original folder path, so folder rules require GitHub paths or the source path carried in a PC bundle. Extension rules work for all imports. GitHub's supported file types and 24 MB size limit still apply.
 
 ## On Android
 

@@ -44,6 +44,13 @@ final class Vault {
         key=new SecretKeySpec(raw,"AES");Arrays.fill(raw,(byte)0);
         entries=path("records").getBaseFile().exists()?new JSONArray(new String(Crypto.open(key,path("records").readFully(),"records"),"UTF-8")):new JSONArray();
     }
+    ImportRules readRules()throws Exception{
+        if(!path("import-rules").getBaseFile().exists())return new ImportRules(false,"","");
+        return ImportRules.from(new JSONObject(new String(Crypto.open(key,path("import-rules").readFully(),"import-rules"),"UTF-8")));
+    }
+    void setRules(ImportRules value)throws Exception{
+        write("import-rules",Crypto.seal(key,value.json().toString().getBytes("UTF-8"),"import-rules"));
+    }
     JSONObject readBackups()throws Exception{
         if(!path("github").getBaseFile().exists())return new JSONObject();
         return new JSONObject(new String(Crypto.open(key,path("github").readFully(),"github"),"UTF-8"));
