@@ -50,6 +50,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ensure the verified SDK tools version is available
+        run: |
+          if [ ! -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
       - name: Verify the locally signed build and publish the draft
         shell: bash
         run: |
@@ -61,9 +70,19 @@ jobs:
           jq -e --arg sha "$sha" --argjson id "$draft" '.[] | select(.id==$id and .target_commitish==$sha)' releases.json >/dev/null
           asset=$(jq -er --argjson id "$draft" --arg file "$file" '.[] | select(.id==$id) | .assets[] | select(.name==$file) | .id' releases.json)
           gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$asset" > "$file"
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs "$file" > signer.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 89ea0a313458f6cee0f659d63289b23a91af99b2c4ad2afc7420d9fe6e990a4d' signer.txt
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          echo "Checking $file from draft $draft for $sha"
+          sha256sum "$file"
+          "$tools/apksigner" verify --print-certs "$file" | tee signer.txt
+          grep -Ei 'Signer #1 .*certificate SHA-256 digest: *89ea0a313458f6cee0f659d63289b23a91af99b2c4ad2afc7420d9fe6e990a4d[[:space:]]*
+          "$tools/aapt" dump badging "$file" > metadata.txt
+          head -n 1 metadata.txt
+          grep "^package: name='dev.pocketindex' " metadata.txt | grep -F "versionName='${TAG#v}'"
+          sha256sum "$file" > "$file.sha256"
+          gh release upload "$TAG" "$file.sha256" --clobber
+          gh api -X PATCH "repos/$GH_REPO/releases/$draft" -F draft=false --jq '.html_url'
+
+ signer.txt
           "$tools/aapt" dump badging "$file" > metadata.txt
           grep "^package: name='dev.pocketindex' " metadata.txt | grep -F "versionName='${TAG#v}'"
           sha256sum "$file" > "$file.sha256"
