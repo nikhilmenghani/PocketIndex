@@ -1,8 +1,10 @@
-# PocketIndex 0.2.0
+# PocketIndex 0.2.1
 
 Android 11+ development build. The library starts empty and opens directly to search. This version has **no app lock**. Anyone using the unlocked phone can read or export its records. Use sample records during development.
 
 ## Search the two GitHub backups
+
+The GitHub field accepts a raw fine-grained or classic personal access token, or one Gradle property line such as `g_token=VALUE` or `g_token: "VALUE"`. Only the value is used. Do not paste the entire properties file. Classic tokens may grant write access to other private repositories. Use a dedicated read-only token whenever possible. No desktop token is automatically copied or embedded.
 
 1. In [GitHub fine-grained tokens](https://github.com/settings/personal-access-tokens/new), choose resource owner `nikhilmenghani`, **Only select repositories** and select **PersonalBackup** and **CorporateBackup**. Choose **Contents → Read-only**, leave other optional permissions unset and set an expiry. Use a separate token for each device. Never use a publishing token in this app.
 2. In PocketIndex, tap **GitHub**, enter the token and choose **Connect and index**. No credentials or personal documents ship in the APK. Only the two fixed repositories' main branches are queried. No login prompt or app lock is added. The access token and file index are encrypted together in private app storage. Anyone with access to the unlocked app can browse and retrieve files. GitHub permissions apply to whole repositories, even folders the app skips.

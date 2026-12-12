@@ -64,11 +64,24 @@ final class Backups {
             }
         }finally{c.disconnect();}
     }
+    static String parseToken(String input)throws Problem{
+        String value=input==null?"":input.trim();
+        if(value.indexOf('\n')>=0||value.indexOf('\r')>=0)
+            throw new Problem("Enter only one token or g_token property.");
+        value=value.replaceFirst("^g_token[ \\t]*[=:][ \\t]*","");
+        if(value.length()>=2 && (value.charAt(0)=='"' || value.charAt(0)=='\'')
+                && value.charAt(0)==value.charAt(value.length()-1)){
+            value=value.substring(1,value.length()-1).trim();
+        }
+        if(!value.matches("(?:github_pat_|ghp_)[A-Za-z0-9_]{20,255}"))
+            throw new Problem("Enter a GitHub personal access token or g_token=value.");
+        return value;
+    }
     static JSONObject sync(String access)throws Exception{
         return sync(access,Backups::request);
     }
     static JSONObject sync(String access,Transport api)throws Exception{
-        if(!access.matches("github_pat_[A-Za-z0-9_]{20,}"))throw new Problem("Use a GitHub fine-grained personal access token.");
+        access=parseToken(access);
         JSONObject result=new JSONObject().put("access",access);
         JSONArray rows=new JSONArray();
         for(String repo:SOURCES){

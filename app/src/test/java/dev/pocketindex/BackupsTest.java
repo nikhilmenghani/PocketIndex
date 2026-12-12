@@ -42,6 +42,23 @@ public class BackupsTest {
         }));
         assertThrows(Backups.Problem.class,()->Backups.fetch(row,ACCESS,(a,b,c,d,e)->"alter!".getBytes()));
     }
+    @Test public void acceptsOneGradleProperty()throws Exception{
+        String classic="ghp_"+"X".repeat(36);
+        assertEquals(classic,Backups.parseToken(classic));
+        assertEquals(ACCESS,Backups.parseToken(" g_token : '"+ACCESS+"' "));
+        JSONObject index=Backups.sync("g_token = \""+classic+"\"\n",(repo,path,key,raw,max)->{
+            assertEquals(classic,key);
+            return listing("test.pdf",false);
+        });
+        assertEquals(classic,index.getString("access"));
+    }
+    @Test public void rejectMalformedProperties(){
+        for(String bad:Arrays.asList("g_token=","g_token='"+ACCESS,"x_token="+ACCESS,
+                "g_token="+ACCESS+"\ng_token="+ACCESS,"# g_token="+ACCESS,ACCESS+" extra")){
+            Backups.Problem e=assertThrows(Backups.Problem.class,()->Backups.parseToken(bad));
+            assertFalse(e.getMessage().contains(ACCESS));
+        }
+    }
     @Test public void rejectPartialIndex(){
         assertThrows(Backups.Problem.class,()->Backups.sync(ACCESS,(repo,b,c,d,e)->listing("test.pdf",repo.startsWith("Corporate"))));
         assertThrows(IOException.class,()->Backups.sync(ACCESS,(repo,b,c,d,e)->{throw new IOException();}));

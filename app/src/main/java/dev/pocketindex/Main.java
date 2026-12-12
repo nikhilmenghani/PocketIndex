@@ -139,11 +139,15 @@ public class Main extends Activity {
         text(body,"Search folder paths and names offline. Tap a result to save an encrypted copy. Use Read text on a copy for content search.",15,GREY,false);
         text(body,"Includes documents up to 24 MB. Credential folders, YAML, hidden files and videos are excluded. Saved copies remain on this device after disconnecting.",14,GREY,false);
         text(body,connected?"Replace access":"Connect both repositories",20,DARK,true);
-        text(body,"Create a fine-grained GitHub token for only these two repositories. Choose Contents → Read-only. The token is kept encrypted on this device.",15,GREY,false);
-        EditText access=field(body,"Fine-grained token","",false);
+        text(body,"Enter a token or a single g_token=value line. Prefer a fine-grained token with read-only Contents access to both backups. Classic tokens may grant wider access.",15,GREY,false);
+        EditText access=field(body,"GitHub token or g_token=value","",false);
         access.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         action(body,connected?"Replace and refresh":"Connect and index",DARK,()->{
-            String value=access.getText().toString().trim();access.setText("");sync(value);
+            try{
+                String value=Backups.parseToken(access.getText().toString());
+                access.setText("");
+                sync(value);
+            }catch(Backups.Problem e){access.setError(e.getMessage());}
         });
         if(connected)action(body,"Disconnect GitHub",0xffffe7e1,()->show(new AlertDialog.Builder(this)
             .setTitle("Disconnect both repositories?")
