@@ -74,16 +74,9 @@ jobs:
           echo "Checking $file from draft $draft for $sha"
           sha256sum "$file"
           "$tools/apksigner" verify --print-certs "$file" | tee signer.txt
-          grep -Ei 'Signer #1 .*certificate SHA-256 digest: *89ea0a313458f6cee0f659d63289b23a91af99b2c4ad2afc7420d9fe6e990a4d[[:space:]]*
+          grep -Ei 'Signer #1 .*certificate SHA-256 digest: *89ea0a313458f6cee0f659d63289b23a91af99b2c4ad2afc7420d9fe6e990a4d[[:space:]]*$' signer.txt
           "$tools/aapt" dump badging "$file" > metadata.txt
           head -n 1 metadata.txt
-          grep "^package: name='dev.pocketindex' " metadata.txt | grep -F "versionName='${TAG#v}'"
-          sha256sum "$file" > "$file.sha256"
-          gh release upload "$TAG" "$file.sha256" --clobber
-          gh api -X PATCH "repos/$GH_REPO/releases/$draft" -F draft=false --jq '.html_url'
-
- signer.txt
-          "$tools/aapt" dump badging "$file" > metadata.txt
           grep "^package: name='dev.pocketindex' " metadata.txt | grep -F "versionName='${TAG#v}'"
           sha256sum "$file" > "$file.sha256"
           gh release upload "$TAG" "$file.sha256" --clobber
