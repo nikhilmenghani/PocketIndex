@@ -22,7 +22,7 @@ final class Backups {
             if(part.startsWith(".")||part.contains("credential")||part.contains("password")
                     ||part.contains("emergency kit")||part.contains("recovery code"))return false;
         }
-        return path.matches(".*\\.(pdf|png|jpe?g|webp|heic|docx?|xlsx?|pptx?|rtf|txt|csv)$");
+        return path.endsWith(".pocketindex.json") || path.matches(".*\\.(pdf|png|jpe?g|webp|heic|docx?|xlsx?|pptx?|rtf|txt|csv)$");
     }
     static String category(String source,String name){
         String p=name.toLowerCase(Locale.ROOT);

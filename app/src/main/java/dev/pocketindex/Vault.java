@@ -29,7 +29,7 @@ final class Vault {
             if(path("master").getBaseFile().exists()||path("records").getBaseFile().exists())throw new GeneralSecurityException();
             KeyGenerator gen=KeyGenerator.getInstance("AES","AndroidKeyStore");
             gen.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
-                .setKeySize(256).setBlockModes("GCM").setEncryptionPaddings("NoPadding")
+                .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                  .build());
             gen.generateKey();
         }
@@ -62,6 +62,15 @@ final class Vault {
         write("records",Crypto.seal(key,next.toString().getBytes("UTF-8"),"records"));
         entries=next;
     }
+    JSONObject state(String name)throws Exception{
+        if(!name.matches("[a-z-]+"))throw new IllegalArgumentException();
+        if(!path(name).getBaseFile().exists())return new JSONObject();
+        return new JSONObject(new String(Crypto.open(key,path(name).readFully(),name),"UTF-8"));
+    }
+    void state(String name,JSONObject value)throws Exception{
+        if(!name.matches("[a-z-]+"))throw new IllegalArgumentException();
+        write(name,Crypto.seal(key,value.toString().getBytes("UTF-8"),name));
+    }
     byte[] get(JSONObject row)throws Exception{
         String id=row.getString("id");
         return Crypto.open(key,path(id).readFully(),id);
@@ -71,7 +80,7 @@ final class Vault {
         for(int i=0;i<next.length();i++)if(next.getJSONObject(i).optString("id").equals(id))return false;
         write(id,Crypto.seal(key,data,id));
         next.put(new JSONObject().put("id",id).put("file",name).put("title",name)
-            .put("category",category).put("notes",notes));
+            .put("category",category).put("notes",notes).put("created",System.currentTimeMillis()));
         return true;
     }
     void remove(int i)throws Exception{

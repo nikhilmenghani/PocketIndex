@@ -35,7 +35,7 @@ jobs:
       - name: Compile and run repository tests
         run: |
           grep -F "versionName '${TAG#v}'" app/build.gradle
-          bash gradlew --no-daemon testDebugUnitTest assembleDebug
+          bash gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug
       - name: Verify desktop transfer format
         run: |
           python3 -m pip install cryptography
